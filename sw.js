@@ -1,7 +1,7 @@
 // Release packaging substitutes the bundle digest to invalidate old caches.
 const BASE=self.registration.scope;
 const prefix='yayacottage:'+BASE+':';
-const current=prefix+'v02-A94D071E504599';
+const current=prefix+'v02-A4906D8612C85B';
 const assets=['./','./manifest.webmanifest','./apple-touch-icon.png','./icon-192.png','./icon-512.png','./maskable-512.png'];
 const scripts=['style.css','game.js','room.js','rules.js','pet.js','items.js','icons.js'];
 const paths=new Set([...assets,...scripts].map(path=>new URL(path,BASE).href));

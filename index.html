@@ -465,6 +465,60 @@ dialog.wide .sheet{padding:18px 18px 22px}
 }
 
 
+/* Reserve space for balances, relation labels and eight-character names on small displays. */
+.screen,.status,.actions,.meter,.bio strong,#petName{min-width:0}
+.bio{grid-template-columns:minmax(0,1fr)}
+#stage,#bond{flex-shrink:0}
+#coins{max-width:6ch;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:780px){
+ .bio{max-width:calc(100% - 46px)}
+ .bio strong{flex-shrink:1}
+ .bio #stage{padding-left:4px}
+ .actions button>span>span{min-width:0}
+}
+@media(max-width:780px) and (min-width:621px) and (max-height:680px){
+ #bond{display:none}
+ .bio{max-width:calc(100% - 38px)}
+ .bio #stage{margin-left:0;padding-left:0}
+ #portrait{width:34px}
+ #editIcon{width:11px}
+ .actions button>span{gap:2px}
+ .actions small .wait{display:block}
+ .actions .wait:before{content:''}
+ #profile{flex-basis:19%}
+}
+@media(max-width:380px){
+ #coins{font-size:13px;max-width:5ch}
+ #editIcon{width:12px}
+ .bio #stage{padding-left:2px}
+}
+@media(max-width:340px){
+ .brand{width:26px}
+ #title{width:78px}
+ .bio #stage{font-size:11px}
+}
+@media(min-width:551px) and (max-height:519px) and (orientation:landscape){
+ .bio{max-width:calc(100% - 36px)}
+ #stage{padding-left:0}
+ .actions .wait{display:block}
+ .actions .wait:before{content:''}
+ .actions button>span>span{line-height:1}
+ .actions small{margin-top:1px}
+}
+
+
+@media(min-width:390px) and (max-width:620px){
+ #shop span{display:inline;font-size:14px;margin-right:3px}
+ #shop{padding-inline:8px}
+}
+@media(min-width:390px) and (max-width:410px){
+ #coins{font-size:14px;max-width:5ch}
+}
+@media(min-width:471px) and (max-width:510px){
+ #shop span{display:none}
+}
+
+
 </style>
 </head>
 <body>
@@ -2638,7 +2692,7 @@ window.Rules=(()=>{
    const age=Math.floor(Math.max(0,Date.now()-state.born)/60000),level=stage(),d=state.daily;
    const next=['再照顾 '+Math.max(1,4-state.care)+' 次或陪伴满 20 分钟就能长大。','再照顾 '+Math.max(1,12-state.care)+' 次或陪伴满 2 小时就能长大。','长大啦，记得常来看看我！'];
    const summary=state.born?state.name+' · '+names[level]+' · '+R.labels[R.bond(state)]+'\n已陪伴 '+(age>59?Math.floor(age/60)+' 小时 ':'')+age%60+' 分钟，照顾 '+state.care+' 次。\n'+next[level]:'轻点蛋壳，迎接小兔子吧！';
-   $('record').textContent=summary+'\n\n今日金币 · 每晚零点更新\n喂食 '+(d.feed?'已领':'+5')+'　抚摸 '+(d.pet?'已领':'+5')+'\n接星星 '+d.plays+'/3 局，每局 4～7 枚。\n从第二天起，每天来访得 10 枚。\n\n存档只保存在当前浏览器。离线最多扣除 8 小时的属性，不会死亡。';
+   $('record').textContent=summary+'\n\n今日金币 · 每晚零点更新\n喂食 '+(d.feed?'已领':'+5')+'　抚摸 '+(d.pet?'已领':'+5')+'\n接星星 '+d.plays+'/3 局，每局 4～7 枚。\n从第二天起，每天来访得 10 枚。\n\n离线最多扣除 8 小时的属性，不会死亡。存档只保存在当前入口。iPhone 的 Safari 与主屏幕可能各有一份存档。';
    $('rename').hidden=!state.born;modal('options');play('click')
  }
  $('settings').onclick=settings;
@@ -2659,12 +2713,17 @@ window.Rules=(()=>{
 
 
  // Shop, permanent inventory and food bag use the same item list.
- let shopMode='food',marketWait=0,lastBuy='';
+ let shopMode='food',marketWait=0,lastBuy='',marketKey='';
+ function marketState(){
+   const feed=shopMode==='bag'?R.reason(state,'feed',Date.now())+R.free(state):'';
+   return [state.coins,feed,stage()].join('/')
+ }
  function messageForBag(){
    return R.reason(state,'feed',Date.now())||(R.free(state)?'空背包时，饱食度低于 50 可领白粥。':'每次只吃一份，饱食度达到 85 后就吃饱了。')
  }
  function market(mode,comment=''){
    shopMode=mode;
+   marketKey=marketState();
    const bag=mode==='bag',clothes=mode==='clothes',toy=mode==='toy';
    const feeding=R.reason(state,'feed',Date.now());
    $('tabs').hidden=bag;
@@ -2970,12 +3029,13 @@ window.Rules=(()=>{
  let lastFrame=-1, lastTick=-1, lastSave=now(),date=new Date();
  function updateTime(t){
    const {wake:awoke}=advance();date=timeUI();
-   if(awoke)wake(true);
+   if(awoke||(!state.sleeping&&anim.kind==='sleep'))wake(true);
    if(loginGift&&!popup.open&&!state.round){
      notice('欢迎回来，今日金币 +10');gold(10);loginGift=false
    }
    if(stage()>previousStage)growAt=t;
    previousStage=stage();ui();
+   if(popup.open&&!$('market').hidden&&marketKey!==marketState())market(shopMode);
    if(t-lastSave>=10){save();lastSave=t}
  }
  function frame(){
@@ -3051,6 +3111,7 @@ window.Rules=(()=>{
    navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{})
  }
 })();
+
 
 </script>
 </body>
